@@ -15,7 +15,9 @@
         cssAsc: 'sort-asc',
         cssDesc: 'sort-desc',
         cssNone: 'sort-none',
-        selectorHeaders: '> thead th[data-orderable!="false"]'
+        selectorHeaders: '> thead th[data-orderable!="false"]',
+        // Les lignes de détail des tableaux expandables restent sous leur ligne parent au tri
+        cssChildRow: 'table-row-details'
     };
 
     // 4.1.2 : expose l'état de tri sur les en-têtes (aria-sort) + focus clavier (tabindex)
