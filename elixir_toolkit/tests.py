@@ -910,6 +910,34 @@ class ToolkitIBANFieldTest(ToolkitBaseTest):
         self.assertIn("if (!field.hasAttribute('maxlength')) blockOverflow(", js)
         self.assertIn("addEventListener('beforeinput'", js)
 
+    def test_renders_browser_check_attribute(self):
+        self.assertIn("data-iban", str(self._form()["iban"]))
+
+    def test_hidden_widget_has_no_browser_check(self):
+        class PaymentForm(forms.Form):
+            iban = IBANField(required=False, widget=forms.HiddenInput)
+
+        self.assertNotIn("data-iban", str(PaymentForm()["iban"]))
+
+    def test_toolkit_assets_loads_iban_js(self):
+        rendered = self.render_template("{% load elixir_toolkit_tags %}{% toolkit_assets %}")
+
+        self.assertIn('elixir_toolkit/js/iban.js', rendered)
+
+    def test_iban_js_blocks_submission_with_message_under_field(self):
+        import pathlib
+        js = pathlib.Path('elixir_toolkit/static/elixir_toolkit/js/iban.js').read_text(encoding='utf-8')
+
+        # Délégation sur document (contenu HTMX), clé MOD-97, validité native du champ
+        self.assertIn("document.addEventListener('input'", js)
+        self.assertIn("input[data-iban]", js)
+        self.assertIn("% 97", js)
+        self.assertIn("setCustomValidity(message)", js)
+        # Message sous le champ, relié au champ, affiché à l'échec de checkValidity / reportValidity
+        self.assertIn("document.addEventListener('invalid'", js)
+        self.assertIn("aria-describedby", js)
+        self.assertIn("Les chiffres de contrôle de l'IBAN sont invalides.", js)
+
 
 class ToolkitFileUploadHelpTextTest(ToolkitBaseTest):
     """help_text généré automatiquement à partir des propriétés du champ,

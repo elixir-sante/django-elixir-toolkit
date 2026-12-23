@@ -76,7 +76,11 @@ class MyForm(forms.Form):
 `IBANField` (`elixir_toolkit.forms`) : espaces de présentation acceptés, valeur nettoyée
 (espaces/tirets retirés, majuscules), `IBANValidator` par défaut (surchargeable via
 `validators=[FrenchIBANValidator()]`), compteur « n / 34 caractères » hors espaces.
-Ne pas réécrire de compteur JS ni de `help_text` « 0/34 caractères ».
+Structure et clé MOD-97 sont aussi contrôlées dans le navigateur (`iban.js`, attribut
+`data-iban` posé par le champ) : un IBAN invalide rend le champ invalide (`setCustomValidity`),
+ce qui bloque la soumission et l'ouverture de `ui_form_confirm_submit`, avec un message
+sous le champ. Ne pas réécrire de compteur JS, de contrôle de clé ni de `help_text`
+« 0/34 caractères ».
 
 ```python
 from elixir_toolkit.forms import IBANField
