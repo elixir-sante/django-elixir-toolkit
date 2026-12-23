@@ -410,7 +410,9 @@ class IBANField(forms.CharField):
     - `IBANValidator` par défaut (remplaçable via `validators=`, ex. `FrenchIBANValidator`) ;
     - limite de 34 caractères (maximum de la norme) comptée hors espaces : compteur
       « n / 34 caractères » sous le champ (`max-length.js`), sans `maxlength` natif
-      qui compterait les espaces.
+      qui compterait les espaces ;
+    - structure et clé MOD-97 contrôlées aussi dans le navigateur (`iban.js`, via
+      `data-iban`) : un IBAN invalide bloque la soumission avec un message sous le champ.
     """
 
     default_validators = [IBANValidator()]
@@ -428,6 +430,9 @@ class IBANField(forms.CharField):
             attrs.pop("maxlength", None)
             attrs["data-max-length-counter"] = True
             attrs["data-max-length-ignore-spaces"] = True
+        if not widget.is_hidden:
+            # Structure et clé MOD-97 contrôlées dans le navigateur (`iban.js`)
+            attrs["data-iban"] = True
         return attrs
 
 
