@@ -598,6 +598,21 @@ message = forms.CharField(
 )
 ```
 
+**HTML saisi dans CKEditor : ne jamais afficher avec `|safe`.** La sanitisation du navigateur ne protège pas d'un POST direct.
+
+```python
+from elixir_toolkit.fields import SanitizedCKEditor5Field
+
+content = SanitizedCKEditor5Field(blank=True)  # nettoyé à la validation (ModelForm, full_clean)
+```
+
+```django
+{% load ckeditor_tags %}
+{{ page.content|safe_html }}  {# couvre aussi les données déjà en base #}
+```
+
+`save()` et `create()` ne valident pas : hors formulaire (import, script), appeler `full_clean()` ou `elixir_toolkit.html_sanitizer.sanitize_html`. Attributs propres au projet : setting `ELIXIR_SANITIZER_EXTRA_ATTRIBUTES = {"div": {"data-categorie"}}`.
+
 **Brancher un script sur les éditeurs CKEditor** : `ckeditorRegisterCallback` de django_ckeditor_5 ne garde qu'un callback par éditeur, déjà utilisé par le toolkit. Utiliser plutôt :
 
 ```js

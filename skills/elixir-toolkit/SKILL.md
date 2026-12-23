@@ -98,6 +98,8 @@ par CDN (défaut : `1.0.0`).
 
 ## Pièges courants
 
+- HTML CKEditor : champ `elixir_toolkit.fields.SanitizedCKEditor5Field` et filtre `safe_html` (`ckeditor_tags`), jamais `|safe`. `save()` ne valide pas : `full_clean()` pour un import.
+
 - `ui_table`, `ui_th`, `ui_td` sont des **tags à bloc** : `{% ui_table %}...{% end_ui_table %}`,
   `{% ui_th %}Titre{% end_ui_th %}`.
 - Tri de tableau : `orderable=True` sur `{% ui_table %}` active le tri (Tablesorter) ;

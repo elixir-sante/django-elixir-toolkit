@@ -1,4 +1,7 @@
 from django import template
+from django.utils.safestring import mark_safe
+
+from elixir_toolkit.html_sanitizer import sanitize_html
 
 register = template.Library()
 
@@ -16,3 +19,9 @@ def ckeditor_pre(context, upload_url=""):
 def ckeditor_post():
     """A placer après {{ form }}. Compatible htmx."""
     return {}
+
+
+@register.filter
+def safe_html(value):
+    """HTML de CKEditor réduit à la liste blanche, à utiliser à la place de `|safe`."""
+    return mark_safe(sanitize_html(value or ""))
