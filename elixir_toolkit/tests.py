@@ -1442,6 +1442,16 @@ class ToolkitAccessibilityTest(ToolkitBaseTest):
         css = pathlib.Path('elixir_toolkit/static/elixir_toolkit/css/ckeditor.css').read_text(encoding='utf-8')
         self.assertRegex(css, r'figure\.media \{\s*display: block;\s*\}')
 
+    def test_ckeditor_images_keep_editor_size_and_alignment(self):
+        """Dans un conteneur `.ck-content`, l'image garde sa taille (pas le `width: 100%`
+        de Bulma) et l'alignement choisi dans l'éditeur."""
+        import pathlib
+        css = pathlib.Path('elixir_toolkit/static/elixir_toolkit/css/ckeditor.css').read_text(encoding='utf-8')
+        self.assertRegex(css, r'\.ck-content figure\.image img \{\s*width: unset;\s*max-width: 100%;')
+        self.assertRegex(css, r'\.ck-content figure\.image\.image-style-align-left \{\s*float: left;')
+        self.assertRegex(css, r'\.ck-content figure\.image\.image-style-align-right \{\s*float: right;')
+        self.assertRegex(css, r'\.ck-content::after \{\s*content: "";\s*display: block;\s*clear: both;')
+
     def test_message_links_underlined_except_buttons(self):
         """1.4.1 : les liens d'un message sont soulignés, pas les boutons ni les tags."""
         import pathlib

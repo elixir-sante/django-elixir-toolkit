@@ -111,6 +111,9 @@ par CDN (défaut : `1.0.0`).
   le rendu du formulaire. Pour brancher du code sur un éditeur, utiliser
   `window.elixirOnCkeditorReady(function (editor) {...})` — pas `ckeditorRegisterCallback`
   (déjà réservé par le toolkit).
+- Affichage d'un contenu CKEditor (`{{ contenu|safe }}`) : conteneur avec la classe
+  `ck-content` (ex. `<div class="content ck-content">`), pour que les images gardent la taille
+  et l'alignement de l'éditeur (`ckeditor.css`, chargé par `{% toolkit_assets %}`).
 - `redirect_now(url)` lève une exception interceptée par `RedirectMiddleware` : ce middleware
   doit être dans `MIDDLEWARE`.
 - Les mixins `AsyncCheckSessionKey` et `redirect_now` sont pour des vues **async** ;

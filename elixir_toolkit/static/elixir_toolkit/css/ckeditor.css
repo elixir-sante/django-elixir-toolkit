@@ -33,3 +33,33 @@
 figure.media {
   display: block;
 }
+
+/* Images CKEditor (profil `custom_page` : styles block / alignLeft / alignRight) : même rendu
+   dans l'éditeur et sur la page affichant le contenu, si son conteneur porte `.ck-content`.
+   Sans ces règles, Bulma (`.image img { width: 100% }`, marges de `.content figure`)
+   étire l'image sur toute la largeur et ignore l'alignement choisi. */
+.ck-content::after {
+  content: "";
+  display: block;
+  clear: both;
+}
+
+.ck-content figure.image {
+  margin: 1em auto;
+}
+
+.ck-content figure.image img {
+  width: unset;
+  max-width: 100%;
+  margin: auto;
+}
+
+.ck-content figure.image.image-style-align-left {
+  float: left;
+  margin: 0 1em 1em 0;
+}
+
+.ck-content figure.image.image-style-align-right {
+  float: right;
+  margin: 0 0 1em 1em;
+}
