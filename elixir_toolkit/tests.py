@@ -1,7 +1,7 @@
 import re
 from datetime import date
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.template import Context, Template, TemplateSyntaxError
 from django import forms
 from django.core import validators
@@ -26,6 +26,8 @@ from elixir_toolkit.validators import (
     FRENCH_PHONE_INPUT_PATTERN,
 )
 from elixir_toolkit.utils import as_dict_list, make_links_relative, replace_link_prefix
+from elixir_toolkit.fields import SanitizedCKEditor5Field
+from elixir_toolkit.html_sanitizer import sanitize_html
 
 class ToolkitBaseTest(TestCase):
     """Classe de base pour partager la logique de rendu des templates."""
@@ -1502,3 +1504,93 @@ class LinkRewritingTest(TestCase):
         for content, expected in cases:
             with self.subTest(content=content):
                 self.assertEqual(replace_link_prefix(content, "oc", "cible"), expected)
+
+
+class SanitizeHtmlTest(SimpleTestCase):
+
+    def test_dangerous_content_removed(self):
+        payloads = (
+            "<script>alert(1)</script>",
+            '<img src="x" onerror="alert(1)">',
+            '<a href="javascript:alert(1)">x</a>',
+            '<a href="JaVaScRiPt&#58;alert(1)">x</a>',
+            '<a href="data:text/html,<script>alert(1)</script>">x</a>',
+            '<iframe src="javascript:alert(1)"></iframe>',
+            '<iframe srcdoc="<script>alert(1)</script>"></iframe>',
+            '<iframe src="data:text/html;base64,PHNjcmlwdD4="></iframe>',
+            '<img src="data:image/svg+xml;base64,PHN2Zz4=">',
+            '<svg onload="alert(1)"></svg>',
+            '<object data="x.swf"></object>',
+            '<form action="https://evil.test"><input type="password"></form>',
+            '<meta http-equiv="refresh" content="0;url=https://evil.test">',
+            '<base href="https://evil.test/">',
+            "<style>body { display: none }</style>",
+            # htmx exécute du code à partir de ces attributs, sans balise script
+            '<div hx-get="/x" hx-trigger="load">x</div>',
+            '<div data-hx-on:click="alert(1)">x</div>',
+            '<div style="background-image: url(javascript:alert(1))">x</div>',
+        )
+        forbidden = (
+            "<script", "onerror", "onload", "javascript", "srcdoc", "data:", "<svg", "<object", "<form",
+            "<input", "<meta", "<base", "<style", "hx-", "url(",
+        )
+        for payload in payloads:
+            with self.subTest(payload=payload):
+                cleaned = sanitize_html(payload).lower()
+                for marker in forbidden:
+                    self.assertNotIn(marker, cleaned)
+
+    def test_editor_formatting_preserved(self):
+        """Ce que produit CKEditor (et le bloc HTML brut) ressort à l'identique."""
+        contents = (
+            '<h1 class="title">Titre</h1><h2 class="subtitle">Sous-titre</h2>',
+            '<div class="button is-primary">Bouton</div>',
+            "<p><strong>gras</strong> <i>italique</i></p><ul><li>a</li></ul><ol><li>b</li></ol><blockquote><p>c</p></blockquote>",
+            '<a href="https://example.com" target="_blank" rel="noopener noreferrer">lien</a>',
+            '<a href="mailto:a@example.com">mail</a><a href="tel:+33100000000">tel</a><a href="/media/doc.pdf">pdf</a>',
+            '<figure class="table"><table><tbody><tr><td colspan="2" rowspan="1">x</td></tr></tbody></table></figure>',
+            '<figure class="image image-style-align-left"><img src="/media/a.png" alt="A" width="100" height="50"></figure>',
+            '<img src="data:image/png;base64,iVBORw0KGgo=" alt="">',
+            '<video src="/media/v.mp4" controls=""></video>',
+            '<details><summary>Voir</summary><p id="ancre" aria-label="x">texte</p></details>',
+        )
+        for content in contents:
+            with self.subTest(content=content):
+                self.assertEqual(sanitize_html(content), content)
+
+    def test_styles_and_media_embed_preserved(self):
+        cleaned = sanitize_html(
+            '<p style="text-align:center;"><span style="color:hsl(0, 75%, 60%);">x</span></p>'
+            '<figure class="media"><div data-oembed-url="https://youtu.be/x">'
+            '<div style="position: relative; padding-bottom: 56.25%; height: 0;">'
+            '<iframe src="https://www.youtube.com/embed/x" style="position: absolute; top: 0; left: 0;" '
+            'frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe></div></div></figure>'
+        )
+        for expected in (
+            "text-align:center", "color:hsl(0, 75%, 60%)", "data-oembed-url", "padding-bottom:56.25%",
+            'src="https://www.youtube.com/embed/x"', "position:absolute", "allowfullscreen", 'allow="autoplay; encrypted-media"',
+        ):
+            self.assertIn(expected, cleaned)
+
+    def test_empty_values_untouched(self):
+        self.assertIsNone(sanitize_html(None))
+        self.assertEqual(sanitize_html(""), "")
+
+
+    def test_extra_attributes_from_settings(self):
+        content = '<div data-categorie="a" data-autre="b">x</div>'
+        self.assertEqual(sanitize_html(content), "<div>x</div>")
+        with self.settings(ELIXIR_SANITIZER_EXTRA_ATTRIBUTES={"div": {"data-categorie"}}):
+            self.assertEqual(sanitize_html(content), '<div data-categorie="a">x</div>')
+
+
+class SanitizedCKEditor5FieldTestCase(SimpleTestCase):
+
+    def test_clean_sanitizes_value(self):
+        field = SanitizedCKEditor5Field(blank=True)
+        self.assertEqual(field.clean("<p>a</p><script>alert(1)</script>", None), "<p>a</p>")
+
+    def test_safe_html_filter(self):
+        template = Template("{% load ckeditor_tags %}{{ content|safe_html }}")
+        self.assertEqual(template.render(Context({"content": '<p onclick="x()">a</p>'})), "<p>a</p>")
+        self.assertEqual(template.render(Context({"content": None})), "")
